@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FinSight is a responsive personal finance management dashboard for tracking income, expenses, budgets, savings goals, and insights.">
+  <title>FinSight | Personal Finance Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <section class="auth-screen" id="authScreen" aria-labelledby="authTitle">
+    <div class="auth-visual">
+      <a class="brand auth-brand" href="#authTitle" aria-label="FinSight home">
+        <span class="brand-icon" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
+        <span>
+          <strong>FinSight</strong>
+          <small>Finance Manager</small>
+        </span>
+      </a>
+      <div>
+        <p class="eyebrow">Welcome</p>
+        <h1 id="authTitle">Start your personal finance workspace.</h1>
+        <p>Sign in to manage income, expenses, budgets, savings goals, reports, and smart alerts from one responsive dashboard.</p>
+      </div>
+      <div class="auth-highlights" aria-label="Project highlights">
+        <span><i class="fa-solid fa-lock" aria-hidden="true"></i> Secure access</span>
+        <span><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Responsive UI</span>
+        <span><i class="fa-solid fa-database" aria-hidden="true"></i> LocalStorage</span>
+      </div>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-tabs" role="tablist" aria-label="Authentication options">
+        <button class="auth-tab active" id="showLogin" type="button">Login</button>
+        <button class="auth-tab" id="showSignup" type="button">Sign Up</button>
+      </div>
+
+      <form class="auth-form active" id="loginForm">
+        <h2>Login</h2>
+        <p>Enter your email and password to open your finance dashboard.</p>
+        <div class="form-group">
+          <label for="loginEmail">Email</label>
+          <input id="loginEmail" type="text" inputmode="email" placeholder="you@example.com" required>
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" placeholder="Enter password" minlength="6" required>
+        </div>
+        <button class="primary-button" type="submit">
+          <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
+          Login
+        </button>
+        <p class="reviewer-note">Reviewer? See README for demo login details.</p>
+      </form>
+
+      <form class="auth-form" id="signupForm">
+        <h2>Create account</h2>
+        <p>Your account is saved locally for this frontend demo.</p>
+        <div class="form-group">
+          <label for="signupName">Full Name</label>
+          <input id="signupName" type="text" placeholder="Your name" required>
+        </div>
+        <div class="form-group">
+          <label for="signupEmail">Email</label>
+          <input id="signupEmail" type="text" inputmode="email" placeholder="you@example.com" required>
+        </div>
+        <div class="form-group">
+          <label for="signupPassword">Password</label>
+          <input id="signupPassword" type="password" minlength="6" placeholder="Minimum 6 characters" required>
+        </div>
+        <button class="primary-button" type="submit">
+          <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+          Create Account
+        </button>
+      </form>
+      <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <div class="app-shell is-hidden" id="appShell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#dashboard" aria-label="Go to dashboard">
+        <span class="brand-icon" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
+        <span>
+          <strong>FinSight</strong>
+          <small>Finance Manager</small>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Main navigation">
+        <a class="nav-link active" href="#dashboard">
+          <i class="fa-solid fa-table-columns" aria-hidden="true"></i>
+          <span>Dashboard</span>
+        </a>
+        <a class="nav-link" href="#transactions">
+          <i class="fa-solid fa-receipt" aria-hidden="true"></i>
+          <span>Transactions</span>
+        </a>
+        <a class="nav-link" href="#budgets">
+          <i class="fa-solid fa-wallet" aria-hidden="true"></i>
+          <span>Budgets</span>
+        </a>
+        <a class="nav-link" href="#goals">
+          <i class="fa-solid fa-bullseye" aria-hidden="true"></i>
+          <span>Goals</span>
+        </a>
+        <a class="nav-link" href="#reports">
+          <i class="fa-solid fa-chart-pie" aria-hidden="true"></i>
+          <span>Reports</span>
+        </a>
+        <a class="nav-link" href="#account">
+          <i class="fa-solid fa-user-gear" aria-hidden="true"></i>
+          <span>Account</span>
+        </a>
+      </nav>
+
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch color theme">
+        <i class="fa-solid fa-moon" aria-hidden="true"></i>
+        <span>Dark Mode</span>
+      </button>
+    </aside>
+
+    <div class="content">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation menu">
+          <i class="fa-solid fa-bars" aria-hidden="true"></i>
+        </button>
+        <div>
+          <p class="eyebrow">Personal Finance Dashboard</p>
+          <h1>Track spending, budgets, and savings in one place.</h1>
+        </div>
+        <div class="topbar-actions" aria-label="Quick actions">
+          <div class="user-chip" id="userChip">
+            <i class="fa-solid fa-user" aria-hidden="true"></i>
+            <span>User</span>
+          </div>
+          <button class="icon-button" id="exportCsv" type="button" aria-label="Export transactions as CSV">
+            <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i>
+          </button>
+          <button class="icon-button" id="logoutButton" type="button" aria-label="Log out">
+            <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <section class="section" id="dashboard" aria-labelledby="dashboard-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Overview</p>
+              <h2 id="dashboard-title">Dashboard</h2>
+            </div>
+            <p class="section-note">Live totals update when transactions are added or removed.</p>
+          </div>
+
+          <!-- Summary cards highlight the most important financial numbers. -->
+          <div class="summary-grid">
+            <article class="metric-card balance">
+              <span class="metric-icon" aria-hidden="true"><i class="fa-solid fa-scale-balanced"></i></span>
+              <p>Total Balance</p>
+              <strong id="balanceAmount">Rs 0</strong>
+            </article>
+            <article class="metric-card income">
+              <span class="metric-icon" aria-hidden="true"><i class="fa-solid fa-arrow-trend-up"></i></span>
+              <p>Total Income</p>
+              <strong id="incomeAmount">Rs 0</strong>
+            </article>
+            <article class="metric-card expense">
+              <span class="metric-icon" aria-hidden="true"><i class="fa-solid fa-arrow-trend-down"></i></span>
+              <p>Total Expenses</p>
+              <strong id="expenseAmount">Rs 0</strong>
+            </article>
+            <article class="metric-card savings">
+              <span class="metric-icon" aria-hidden="true"><i class="fa-solid fa-piggy-bank"></i></span>
+              <p>Savings Rate</p>
+              <strong id="savingsRate">0%</strong>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <article class="panel chart-panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Spending</p>
+                  <h3>Category Breakdown</h3>
+                </div>
+              </div>
+              <div class="bar-chart" id="categoryChart" aria-label="Expense chart by category"></div>
+            </article>
+
+            <article class="panel pie-panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Visual Split</p>
+                  <h3>Expense Pie Chart</h3>
+                </div>
+              </div>
+              <div class="pie-layout">
+                <div class="donut-chart" id="expensePie" aria-label="Pie chart showing expense categories">
+                  <span id="expensePieTotal">Rs 0</span>
+                </div>
+                <div class="pie-legend" id="pieLegend"></div>
+              </div>
+            </article>
+
+            <article class="panel card-panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Card</p>
+                  <h3>My Finance Card</h3>
+                </div>
+              </div>
+              <div class="finance-card-preview">
+                <div>
+                  <span>Current Balance</span>
+                  <strong id="cardBalance">Rs 0</strong>
+                </div>
+                <i class="fa-brands fa-cc-mastercard" aria-hidden="true"></i>
+                <p>5282 3456 7890 1289</p>
+              </div>
+              <div class="card-actions">
+                <button class="secondary-button" type="button">Manage Cards</button>
+                <button class="secondary-button" type="button">Transfer</button>
+              </div>
+            </article>
+
+            <article class="panel monthly-panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Overview</p>
+                  <h3>Income vs Expense</h3>
+                </div>
+              </div>
+              <div class="monthly-bars" id="monthlyBars" aria-label="Monthly income and expense comparison"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Insights</p>
+                  <h3>Smart Alerts</h3>
+                </div>
+              </div>
+              <div class="insight-list" id="insightList"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" id="transactions" aria-labelledby="transactions-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Manage</p>
+              <h2 id="transactions-title">Transactions</h2>
+            </div>
+            <p class="section-note">Add income and expense entries with validation.</p>
+          </div>
+
+          <div class="two-column">
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">New Entry</p>
+                  <h3>Add Transaction</h3>
+                </div>
+              </div>
+
+              <form class="finance-form" id="transactionForm">
+                <div class="form-group">
+                  <label for="title">Title</label>
+                  <input id="title" name="title" type="text" placeholder="Example: Grocery shopping" required>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="amount">Amount</label>
+                    <input id="amount" name="amount" type="text" inputmode="numeric" pattern="[0-9]+" placeholder="2500" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="type">Type</label>
+                    <select id="type" name="type" required>
+                      <option value="expense">Expense</option>
+                      <option value="income">Income</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" required>
+                      <option value="Food">Food</option>
+                      <option value="Travel">Travel</option>
+                      <option value="Shopping">Shopping</option>
+                      <option value="Rent">Rent</option>
+                      <option value="Salary">Salary</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="date">Date</label>
+                    <input id="date" name="date" type="date" required>
+                  </div>
+                </div>
+
+                <button class="primary-button" type="submit">
+                  <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                  Add Transaction
+                </button>
+                <p class="form-message" id="formMessage" role="status" aria-live="polite"></p>
+              </form>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header split">
+                <div>
+                  <p class="eyebrow">History</p>
+                  <h3>Recent Transactions</h3>
+                </div>
+                <div class="search-box">
+                  <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                  <label class="sr-only" for="searchTransactions">Search transactions</label>
+                  <input id="searchTransactions" type="search" placeholder="Search">
+                </div>
+                <div class="filter-box">
+                  <label class="sr-only" for="typeFilter">Filter by type</label>
+                  <select id="typeFilter">
+                    <option value="all">All Types</option>
+                    <option value="income">Income</option>
+                    <option value="expense">Expense</option>
+                  </select>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Title</th>
+                      <th scope="col">Category</th>
+                      <th scope="col">Date</th>
+                      <th scope="col">Amount</th>
+                      <th scope="col">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="transactionTable"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" id="budgets" aria-labelledby="budgets-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Planning</p>
+              <h2 id="budgets-title">Budgets</h2>
+            </div>
+            <p class="section-note">Progress bars show how much of each monthly budget is used.</p>
+          </div>
+          <div class="budget-grid" id="budgetGrid"></div>
+        </section>
+
+        <section class="section" id="goals" aria-labelledby="goals-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Savings</p>
+              <h2 id="goals-title">Goals</h2>
+            </div>
+            <p class="section-note">Track progress toward personal financial targets.</p>
+          </div>
+
+          <div class="two-column">
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">New Target</p>
+                  <h3>Add Savings Goal</h3>
+                </div>
+              </div>
+              <form class="finance-form" id="goalForm">
+                <div class="form-group">
+                  <label for="goalName">Goal Name</label>
+                  <input id="goalName" type="text" placeholder="Example: New laptop" required>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="goalTarget">Target</label>
+                    <input id="goalTarget" type="text" inputmode="numeric" pattern="[0-9]+" placeholder="60000" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="goalSaved">Saved</label>
+                    <input id="goalSaved" type="text" inputmode="numeric" pattern="[0-9]+" placeholder="18000" required>
+                  </div>
+                </div>
+                <button class="primary-button" type="submit">
+                  <i class="fa-solid fa-bullseye" aria-hidden="true"></i>
+                  Add Goal
+                </button>
+              </form>
+            </article>
+
+            <div class="goal-list" id="goalList"></div>
+          </div>
+        </section>
+
+        <section class="section" id="reports" aria-labelledby="reports-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Analysis</p>
+              <h2 id="reports-title">Reports</h2>
+            </div>
+            <p class="section-note">A quick monthly summary for presentation and review.</p>
+          </div>
+
+          <div class="report-grid">
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">This Month</p>
+                  <h3>Finance Summary</h3>
+                </div>
+              </div>
+              <ul class="report-list" id="reportList"></ul>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Tips</p>
+                  <h3>Money Habits</h3>
+                </div>
+              </div>
+              <div class="tips-grid">
+                <p><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Review subscriptions every month.</p>
+                <p><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Keep emergency savings separate.</p>
+                <p><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Set category limits before spending.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" id="account" aria-labelledby="account-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Profile</p>
+              <h2 id="account-title">Account</h2>
+            </div>
+            <p class="section-note">Account controls for your finance workspace.</p>
+          </div>
+
+          <div class="account-grid">
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Signed In</p>
+                  <h3 id="accountName">User</h3>
+                </div>
+              </div>
+              <p class="account-email" id="accountEmail">user@example.com</p>
+              <div class="account-actions">
+                <button class="secondary-button" id="accountLogout" type="button">
+                  <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
+                  Log Out
+                </button>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Security</p>
+                  <h3>Account Access</h3>
+                </div>
+              </div>
+              <div class="tips-grid">
+                <p><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Sign in and sign up are handled with JavaScript.</p>
+                <p><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Session state is saved in localStorage.</p>
+                <p><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Logout safely returns to the welcome screen.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <p>FinSight dashboard built with semantic HTML, responsive CSS, and JavaScript.</p>
+      </footer>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="js/script.js"></script>
+</body>
+</html>
