@@ -29,7 +29,7 @@
       <div class="auth-highlights" aria-label="Project highlights">
         <span><i class="fa-solid fa-lock" aria-hidden="true"></i> Secure access</span>
         <span><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Responsive UI</span>
-        <span><i class="fa-solid fa-database" aria-hidden="true"></i> LocalStorage</span>
+        <span><i class="fa-solid fa-database" aria-hidden="true"></i> SQL Database</span>
       </div>
     </div>
 
@@ -59,7 +59,7 @@
 
       <form class="auth-form" id="signupForm">
         <h2>Create account</h2>
-        <p>Your account is saved locally for this frontend demo.</p>
+        <p>Your account is saved securely on the server.</p>
         <div class="form-group">
           <label for="signupName">Full Name</label>
           <input id="signupName" type="text" placeholder="Your name" required>
@@ -476,9 +476,9 @@
                 </div>
               </div>
               <div class="tips-grid">
-                <p><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Sign in and sign up are handled with JavaScript.</p>
-                <p><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Session state is saved in localStorage.</p>
-                <p><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Logout safely returns to the welcome screen.</p>
+                <p><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Passwords are stored only as salted hashes.</p>
+                <p><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Your session uses an HttpOnly cookie.</p>
+                <p><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Logout ends the session on the server.</p>
               </div>
             </article>
           </div>
@@ -486,7 +486,7 @@
       </main>
 
       <footer class="footer">
-        <p>FinSight dashboard built with semantic HTML, responsive CSS, and JavaScript.</p>
+        <p>FinSight dashboard built with HTML, CSS, JavaScript, Node.js, and SQLite.</p>
       </footer>
     </div>
   </div>

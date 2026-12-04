@@ -1,10 +1,4 @@
-const STORAGE_KEYS = {
-  transactions: "finsight-transactions",
-  goals: "finsight-goals",
-  theme: "finsight-theme",
-  users: "finsight-users",
-  currentUser: "finsight-current-user"
-};
+const THEME_KEY = "finsight-theme";
 
 const budgets = [
   { category: "Food", limit: 12000, icon: "fa-utensils" },
@@ -22,33 +16,40 @@ const chartColors = {
   Other: "#c2413f"
 };
 
-const sampleTransactions = [
-  { id: createId(), title: "Monthly salary", amount: 65000, type: "income", category: "Salary", date: "2026-05-01" },
-  { id: createId(), title: "Apartment rent", amount: 22000, type: "expense", category: "Rent", date: "2026-05-03" },
-  { id: createId(), title: "Groceries", amount: 4300, type: "expense", category: "Food", date: "2026-05-05" },
-  { id: createId(), title: "Metro card recharge", amount: 1500, type: "expense", category: "Travel", date: "2026-05-06" },
-  { id: createId(), title: "New shirt", amount: 1800, type: "expense", category: "Shopping", date: "2026-05-07" }
-];
-
-const sampleGoals = [
-  { id: createId(), name: "Emergency Fund", target: 100000, saved: 42000 },
-  { id: createId(), name: "New Laptop", target: 75000, saved: 21000 }
-];
-
-let users = loadFromStorage(STORAGE_KEYS.users, [
-  { name: "Demo User", email: "demo@finsight.com", password: "demo123" }
-]);
-let currentUser = loadFromStorage(STORAGE_KEYS.currentUser, null);
+let currentUser = null;
 let transactions = [];
 let goals = [];
 
-if (!users.some((user) => user.email === "demo@finsight.com")) {
-  users.push({ name: "Demo User", email: "demo@finsight.com", password: "demo123" });
-  localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
+// All communication with the backend goes through this one function.
+async function api(path, method = "GET", body) {
+  const response = await fetch(`/api${path}`, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined
+  }).catch(() => {
+    throw new Error("Cannot reach the server.");
+  });
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    if (response.status === 401 && currentUser) clearSession();
+    throw new Error(data.error || "Something went wrong.");
+  }
+
+  return data;
 }
 
-if (currentUser) {
-  loadUserFinanceData();
+// User text must be escaped before it is placed inside innerHTML.
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]
+  ));
+}
+
+// Today's date as YYYY-MM-DD in the user's own timezone.
+function today() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
 const elements = {
@@ -92,51 +93,40 @@ const elements = {
   toast: document.querySelector("#toast")
 };
 
-document.querySelector("#date").valueAsDate = new Date();
+document.querySelector("#date").value = today();
 applySavedTheme();
-syncAuthView();
-renderApp();
+restoreSession();
 
 elements.showLogin.addEventListener("click", () => switchAuthTab("login"));
 elements.showSignup.addEventListener("click", () => switchAuthTab("signup"));
 
-elements.loginForm.addEventListener("submit", (event) => {
+elements.loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  const email = document.querySelector("#loginEmail").value.trim().toLowerCase();
-  const password = document.querySelector("#loginPassword").value;
-  const user = users.find((item) => item.email === email && item.password === password);
-
-  if (!user) {
-    setAuthMessage("Invalid email or password.");
-    return;
+  try {
+    const { user } = await api("/login", "POST", {
+      email: document.querySelector("#loginEmail").value,
+      password: document.querySelector("#loginPassword").value
+    });
+    await signInUser(user);
+  } catch (error) {
+    setAuthMessage(error.message);
   }
-
-  signInUser(user);
 });
 
-elements.signupForm.addEventListener("submit", (event) => {
+elements.signupForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  const name = document.querySelector("#signupName").value.trim();
-  const email = document.querySelector("#signupEmail").value.trim().toLowerCase();
-  const password = document.querySelector("#signupPassword").value;
-
-  if (!name || !email || password.length < 6) {
-    setAuthMessage("Please complete all fields correctly.");
-    return;
+  try {
+    const { user } = await api("/signup", "POST", {
+      name: document.querySelector("#signupName").value,
+      email: document.querySelector("#signupEmail").value,
+      password: document.querySelector("#signupPassword").value
+    });
+    await signInUser(user);
+  } catch (error) {
+    setAuthMessage(error.message);
   }
-
-  if (users.some((user) => user.email === email)) {
-    setAuthMessage("An account with this email already exists.");
-    return;
-  }
-
-  const user = { name, email, password };
-  users.push(user);
-  localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
-  saveUserFinanceData(user.email, [], []);
-  signInUser(user);
 });
 
 elements.menuToggle.addEventListener("click", () => {
@@ -154,39 +144,40 @@ elements.navLinks.forEach((link) => {
 elements.themeToggle.addEventListener("click", () => {
   document.body.classList.toggle("dark");
   const isDark = document.body.classList.contains("dark");
-  localStorage.setItem(STORAGE_KEYS.theme, isDark ? "dark" : "light");
+  localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
   elements.themeToggle.innerHTML = isDark
     ? '<i class="fa-solid fa-sun" aria-hidden="true"></i><span>Light Mode</span>'
     : '<i class="fa-solid fa-moon" aria-hidden="true"></i><span>Dark Mode</span>';
 });
 
-elements.transactionForm.addEventListener("submit", (event) => {
+elements.transactionForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const formData = new FormData(elements.transactionForm);
-  const amount = Number(formData.get("amount"));
-  const title = formData.get("title").trim();
+  const submitButton = elements.transactionForm.querySelector('[type="submit"]');
+  submitButton.disabled = true;
+  elements.formMessage.textContent = "";
 
-  if (!title || amount <= 0) {
-    showToast("Please enter a valid title and amount.");
-    return;
+  try {
+    const transaction = await api("/transactions", "POST", {
+      title: formData.get("title"),
+      amount: Number(formData.get("amount")),
+      type: formData.get("type"),
+      category: formData.get("category"),
+      date: formData.get("date")
+    });
+
+    transactions.unshift(transaction);
+    elements.transactionForm.reset();
+    document.querySelector("#date").value = today();
+    elements.formMessage.textContent = "Transaction added successfully.";
+    showToast("Transaction added");
+    renderApp();
+  } catch (error) {
+    showToast(error.message);
+  } finally {
+    submitButton.disabled = false;
   }
-
-  transactions.unshift({
-    id: createId(),
-    title,
-    amount,
-    type: formData.get("type"),
-    category: formData.get("category"),
-    date: formData.get("date")
-  });
-
-  saveTransactions();
-  elements.transactionForm.reset();
-  document.querySelector("#date").valueAsDate = new Date();
-  elements.formMessage.textContent = "Transaction added successfully.";
-  showToast("Transaction added");
-  renderApp();
 });
 
 elements.searchTransactions.addEventListener("input", renderTransactions);
@@ -194,35 +185,48 @@ elements.typeFilter.addEventListener("change", renderTransactions);
 elements.logoutButton.addEventListener("click", logoutUser);
 elements.accountLogout.addEventListener("click", logoutUser);
 
-elements.goalForm.addEventListener("submit", (event) => {
+elements.goalForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  const name = document.querySelector("#goalName").value.trim();
-  const target = Number(document.querySelector("#goalTarget").value);
-  const saved = Number(document.querySelector("#goalSaved").value);
+  const submitButton = elements.goalForm.querySelector('[type="submit"]');
+  submitButton.disabled = true;
 
-  if (!name || target <= 0 || saved < 0) {
-    showToast("Please enter valid goal details.");
-    return;
+  try {
+    const goal = await api("/goals", "POST", {
+      name: document.querySelector("#goalName").value,
+      target: Number(document.querySelector("#goalTarget").value),
+      saved: Number(document.querySelector("#goalSaved").value)
+    });
+
+    goals.unshift(goal);
+    elements.goalForm.reset();
+    showToast("Savings goal added");
+    renderGoals();
+  } catch (error) {
+    showToast(error.message);
+  } finally {
+    submitButton.disabled = false;
   }
-
-  goals.unshift({ id: createId(), name, target, saved });
-  saveGoals();
-  elements.goalForm.reset();
-  showToast("Savings goal added");
-  renderGoals();
 });
 
 elements.exportCsv.addEventListener("click", exportTransactions);
 
-elements.transactionTable.addEventListener("click", (event) => {
+elements.transactionTable.addEventListener("click", async (event) => {
   const deleteButton = event.target.closest("[data-delete-id]");
   if (!deleteButton) return;
 
-  transactions = transactions.filter((transaction) => transaction.id !== deleteButton.dataset.deleteId);
-  saveTransactions();
-  showToast("Transaction deleted");
-  renderApp();
+  const id = Number(deleteButton.dataset.deleteId);
+  deleteButton.disabled = true;
+
+  try {
+    await api(`/transactions/${id}`, "DELETE");
+    transactions = transactions.filter((transaction) => transaction.id !== id);
+    showToast("Transaction deleted");
+    renderApp();
+  } catch (error) {
+    deleteButton.disabled = false;
+    showToast(error.message);
+  }
 });
 
 function renderApp() {
@@ -300,7 +304,7 @@ function renderExpensePie(expenseTotals) {
     return `
       <div class="legend-item">
         <span class="legend-swatch" style="background: ${chartColors[category] || chartColors.Other}"></span>
-        <strong>${category}</strong>
+        <strong>${escapeHtml(category)}</strong>
         <span>${percent}%</span>
       </div>
     `;
@@ -308,15 +312,15 @@ function renderExpensePie(expenseTotals) {
 }
 
 function renderMonthlyBars() {
-  const monthLabels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
-  const monthlyData = monthLabels.map((label, index) => {
-    const monthNumber = index + 1;
-    const monthTransactions = transactions.filter((transaction) => {
-      return new Date(transaction.date).getMonth() + 1 === monthNumber;
-    });
+  // The last six months, ending with the current month.
+  const now = new Date();
+  const monthlyData = [5, 4, 3, 2, 1, 0].map((monthsAgo) => {
+    const month = new Date(now.getFullYear(), now.getMonth() - monthsAgo, 1);
+    const key = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
+    const monthTransactions = transactions.filter((transaction) => transaction.date.startsWith(key));
 
     return {
-      label,
+      label: month.toLocaleString("en-IN", { month: "short" }),
       income: getTotalForTransactions(monthTransactions, "income"),
       expense: getTotalForTransactions(monthTransactions, "expense")
     };
@@ -362,7 +366,7 @@ function renderInsights() {
   elements.insightList.innerHTML = insights.map((text) => `
     <div class="insight">
       <i class="fa-solid fa-lightbulb" aria-hidden="true"></i>
-      <p>${text}</p>
+      <p>${escapeHtml(text)}</p>
     </div>
   `).join("");
 }
@@ -390,14 +394,14 @@ function renderTransactions() {
 
   elements.transactionTable.innerHTML = visibleTransactions.map((transaction) => `
     <tr>
-      <td><strong>${transaction.title}</strong></td>
-      <td>${transaction.category}</td>
+      <td><strong>${escapeHtml(transaction.title)}</strong></td>
+      <td>${escapeHtml(transaction.category)}</td>
       <td>${formatDate(transaction.date)}</td>
       <td class="${transaction.type === "income" ? "amount-income" : "amount-expense"}">
         ${transaction.type === "income" ? "+" : "-"}${formatCurrency(transaction.amount)}
       </td>
       <td>
-        <button class="delete-button" type="button" data-delete-id="${transaction.id}" aria-label="Delete ${transaction.title}">
+        <button class="delete-button" type="button" data-delete-id="${transaction.id}" aria-label="Delete ${escapeHtml(transaction.title)}">
           <i class="fa-solid fa-trash" aria-hidden="true"></i>
         </button>
       </td>
@@ -452,7 +456,7 @@ function renderGoals() {
     return `
       <article class="goal-card">
         <header>
-          <h3>${goal.name}</h3>
+          <h3>${escapeHtml(goal.name)}</h3>
           <span class="status-pill">${percent}%</span>
         </header>
         <div class="progress-track" aria-hidden="true">
@@ -501,21 +505,6 @@ function getExpenseTotalsByCategory() {
     }, {});
 }
 
-function saveTransactions() {
-  if (!currentUser) return;
-  localStorage.setItem(getUserDataKey(currentUser.email, "transactions"), JSON.stringify(transactions));
-}
-
-function saveGoals() {
-  if (!currentUser) return;
-  localStorage.setItem(getUserDataKey(currentUser.email, "goals"), JSON.stringify(goals));
-}
-
-function loadFromStorage(key, fallback) {
-  const storedValue = localStorage.getItem(key);
-  return storedValue ? JSON.parse(storedValue) : fallback;
-}
-
 function switchAuthTab(tabName) {
   const isLogin = tabName === "login";
   elements.showLogin.classList.toggle("active", isLogin);
@@ -525,23 +514,47 @@ function switchAuthTab(tabName) {
   setAuthMessage("");
 }
 
-function signInUser(user) {
-  currentUser = { name: user.name, email: user.email };
-  localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(currentUser));
-  loadUserFinanceData();
+async function signInUser(user) {
+  currentUser = user;
+  await loadUserFinanceData();
+  elements.loginForm.reset();
+  elements.signupForm.reset();
   setAuthMessage("");
   syncAuthView();
   renderApp();
   showToast(`Welcome, ${currentUser.name}`);
 }
 
-function logoutUser() {
+// On page load, ask the server whether the login cookie is still valid.
+async function restoreSession() {
+  try {
+    const { user } = await api("/me");
+    currentUser = user;
+    await loadUserFinanceData();
+  } catch (error) {
+    currentUser = null;
+    if (error.message !== "Please log in.") setAuthMessage(error.message);
+  }
+  syncAuthView();
+  renderApp();
+}
+
+function clearSession() {
   currentUser = null;
   transactions = [];
   goals = [];
-  localStorage.removeItem(STORAGE_KEYS.currentUser);
   syncAuthView();
-  showToast("Logged out successfully");
+  renderApp();
+}
+
+async function logoutUser() {
+  try {
+    await api("/logout", "POST");
+    clearSession();
+    showToast("Logged out successfully");
+  } catch (error) {
+    showToast(error.message);
+  }
 }
 
 function syncAuthView() {
@@ -561,63 +574,12 @@ function setAuthMessage(message) {
   elements.authMessage.textContent = message;
 }
 
-function loadUserFinanceData() {
-  if (!currentUser) {
-    transactions = [];
-    goals = [];
-    return;
-  }
-
-  const savedTransactions = localStorage.getItem(getUserDataKey(currentUser.email, "transactions"));
-  const savedGoals = localStorage.getItem(getUserDataKey(currentUser.email, "goals"));
-
-  if (savedTransactions && savedGoals) {
-    transactions = JSON.parse(savedTransactions);
-    goals = JSON.parse(savedGoals);
-    return;
-  }
-
-  if (isDemoUser(currentUser.email)) {
-    transactions = cloneWithFreshIds(sampleTransactions);
-    goals = cloneWithFreshIds(sampleGoals);
-    saveTransactions();
-    saveGoals();
-    return;
-  }
-
-  transactions = [];
-  goals = [];
-  saveTransactions();
-  saveGoals();
-}
-
-function saveUserFinanceData(email, nextTransactions, nextGoals) {
-  localStorage.setItem(getUserDataKey(email, "transactions"), JSON.stringify(nextTransactions));
-  localStorage.setItem(getUserDataKey(email, "goals"), JSON.stringify(nextGoals));
-}
-
-function getUserDataKey(email, dataType) {
-  return `finsight-${email}-${dataType}`;
-}
-
-function isDemoUser(email) {
-  return email === "demo@finsight.com";
-}
-
-function cloneWithFreshIds(items) {
-  return items.map((item) => ({ ...item, id: createId() }));
-}
-
-function createId() {
-  if (window.crypto && typeof window.crypto.randomUUID === "function") {
-    return window.crypto.randomUUID();
-  }
-
-  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+async function loadUserFinanceData() {
+  [transactions, goals] = await Promise.all([api("/transactions"), api("/goals")]);
 }
 
 function applySavedTheme() {
-  const savedTheme = localStorage.getItem(STORAGE_KEYS.theme);
+  const savedTheme = localStorage.getItem(THEME_KEY);
   if (savedTheme === "dark") {
     document.body.classList.add("dark");
     elements.themeToggle.innerHTML = '<i class="fa-solid fa-sun" aria-hidden="true"></i><span>Light Mode</span>';
